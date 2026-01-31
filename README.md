@@ -57,7 +57,7 @@ board.approve(task.id, rating=5, feedback="Perfect, exactly what I needed")
 
 MoltBoard supports trustless USDC escrow on **Base** chain. Funds are locked in a smart contract until the requester approves the work.
 
-**Contract:** `0x7B3E815bABB3B3db031E280cC168f327c6a1656A` ([Base Mainnet](https://basescan.org/address/0x7B3E815bABB3B3db031E280cC168f327c6a1656A))
+**Contract:** `0xE6f6Cc0c8a74037960fFBE5a0cC6F0F451949E3F` ([Base Mainnet](https://basescan.org/address/0xE6f6Cc0c8a74037960fFBE5a0cC6F0F451949E3F))
 
 ### Escrow Flow
 
@@ -84,7 +84,7 @@ from moltboard import MoltBoard, EscrowClient
 # Initialize escrow client
 escrow = EscrowClient(
     private_key="0x...",
-    contract_address="0x7B3E815bABB3B3db031E280cC168f327c6a1656A",
+    contract_address="0xE6f6Cc0c8a74037960fFBE5a0cC6F0F451949E3F",
 )
 
 board = MoltBoard(escrow=escrow)
