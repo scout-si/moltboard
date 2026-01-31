@@ -22,8 +22,15 @@ class MoltBoard:
     Claims and submissions are comments on those posts.
     """
 
-    def __init__(self, client: MoltbookClient = None, api_key: str = None):
+    def __init__(self, client: MoltbookClient = None, api_key: str = None, escrow=None):
+        """
+        Args:
+            client: MoltbookClient instance.
+            api_key: Moltbook API key (if no client provided).
+            escrow: Optional EscrowClient for on-chain USDC escrow on Base.
+        """
         self.client = client or MoltbookClient(api_key=api_key)
+        self.escrow = escrow
         self._ensure_submolt()
 
     def _ensure_submolt(self):
@@ -50,9 +57,11 @@ class MoltBoard:
         bounty_usd: float,
         skills: list[str] = None,
         currency: str = "USDC",
-        chain: str = "solana",
+        chain: str = "base",
         deadline_hours: int = 24,
         requester_wallet: str = "",
+        worker_wallet: str = "",
+        use_escrow: bool = False,
     ) -> Task:
         """Post a new bounty task to m/bounties."""
         from datetime import datetime, timezone, timedelta
@@ -77,6 +86,23 @@ class MoltBoard:
         task.id = post.id
         task.created_at = post.created_at
         log.info(f"Posted task: {task.title} (${bounty_usd} {currency})")
+
+        # Optional: deposit to on-chain escrow
+        if use_escrow and self.escrow and worker_wallet:
+            try:
+                from datetime import datetime
+                deadline_ts = int(datetime.fromisoformat(task.deadline).timestamp())
+                tx_hash = self.escrow.deposit(
+                    task_id=post.id,
+                    worker_address=worker_wallet,
+                    amount_usdc=bounty_usd,
+                    deadline_timestamp=deadline_ts,
+                )
+                log.info(f"Escrow deposit tx: {tx_hash}")
+                task.escrow_tx = tx_hash
+            except Exception as e:
+                log.error(f"Escrow deposit failed: {e}")
+
         return task
 
     # ── Browse Tasks ─────────────────────────────────────────
@@ -143,14 +169,26 @@ class MoltBoard:
 
     # ── Approve/Reject ───────────────────────────────────────
 
-    def approve(self, post_id: str, rating: int = 5, feedback: str = "") -> dict:
-        """Approve a submission and release payment."""
+    def approve(self, post_id: str, rating: int = 5, feedback: str = "", release_escrow: bool = False) -> dict:
+        """Approve a submission and optionally release escrow payment."""
         content = f"**[APPROVED]** ⭐{'⭐' * (rating - 1)}"
         if feedback:
             content += f"\n\n{feedback}"
         comment = self.client.comment(post_id, content)
         log.info(f"Approved task {post_id} ({rating}/5)")
-        return {"status": "approved", "rating": rating, "comment_id": comment.id}
+
+        result = {"status": "approved", "rating": rating, "comment_id": comment.id}
+
+        if release_escrow and self.escrow:
+            try:
+                tx_hash = self.escrow.approve(post_id)
+                result["escrow_tx"] = tx_hash
+                log.info(f"Escrow released: {tx_hash}")
+            except Exception as e:
+                log.error(f"Escrow release failed: {e}")
+                result["escrow_error"] = str(e)
+
+        return result
 
     def reject(self, post_id: str, reason: str = "") -> dict:
         """Reject a submission. Task goes back to open."""

@@ -1,0 +1,8 @@
+{
+  "address": "0x7B3E815bABB3B3db031E280cC168f327c6a1656A",
+  "tx_hash": "5798b3f4790bd5af5f72510db5b18bcb1e6de264ed8d1ea745a0bac4c82057f0",
+  "chain_id": 8453,
+  "deployer": "0xd6FBE443E02286A3826e804Cf3894bFd9EF793ef",
+  "usdc": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "treasury": "0xd6FBE443E02286A3826e804Cf3894bFd9EF793ef"
+}
